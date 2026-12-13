@@ -376,3 +376,49 @@ async def test_pictures_and_media_card(
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_next_images(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_client_no_auth, frozen
+) -> None:
+    """Image entities show the next item's picture for picture cards."""
+    await hass.config.async_set_time_zone("UTC")
+    entry = await _setup(hass, aioclient_mock)
+    client = await hass_client_no_auth()
+
+    episode = hass.states.get("image.holyarrs_next_episode")
+    assert episode.attributes["title"] == "Severance - S03E02 - Hello Ms. Cobel"
+    aioclient_mock.get(
+        "https://image.tmdb.org/t/p/w1280/sev.jpg",
+        content=b"tmdb-jpeg",
+        headers={"Content-Type": "image/jpeg"},
+    )
+    # Cards load the entity_picture address, which carries an access token.
+    resp = await client.get(episode.attributes["entity_picture"])
+    assert resp.status == 200
+    assert await resp.read() == b"tmdb-jpeg"
+    _, url, _, headers = aioclient_mock.mock_calls[-1]
+    assert str(url) == "https://image.tmdb.org/t/p/w1280/sev.jpg"
+    assert "X-Api-Key" not in (headers or {})  # the key never leaves for TMDB
+
+    # The album's picture is a HolyArrs one: fetched with the key.
+    aioclient_mock.get(
+        f"{URL}/api/v1/music-trending/art/poster/abc",
+        content=b"album-png",
+        headers={"Content-Type": "image/png"},
+    )
+    album = hass.states.get("image.holyarrs_next_album")
+    resp = await client.get(album.attributes["entity_picture"])
+    assert resp.status == 200
+    assert resp.content_type == "image/png"
+    assert await resp.read() == b"album-png"
+    _, _, _, headers = aioclient_mock.mock_calls[-1]
+    assert headers["X-Api-Key"] == KEY
+
+    # No movie has a picture: the entity has no image.
+    movie = hass.states.get("image.holyarrs_next_movie")
+    assert movie.state == "unknown"
+    assert (await client.get(movie.attributes["entity_picture"])).status != 200
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

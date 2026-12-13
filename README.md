@@ -16,6 +16,9 @@ Setup asks for only two things: the **address** of HolyArrs and an **API key**.
 | `sensor.holyarrs_upcoming_episodes` | Number of episodes in the next 7 days, with the list in the `items` attribute. |
 | `sensor.holyarrs_upcoming_movies` | Number of movie dates in the next 7 days. |
 | `sensor.holyarrs_upcoming_albums` | Number of album releases in the next 7 days. |
+| `image.holyarrs_next_episode` | Wide picture (fanart) of the next episode, for picture cards. |
+| `image.holyarrs_next_movie` | Wide picture of the next movie date. |
+| `image.holyarrs_next_album` | Picture of the next album release. |
 
 The calendars appear in the Home Assistant **Calendar** panel, and you can use
 them in calendar cards, calendar triggers and the `calendar.get_events` action.
@@ -82,6 +85,30 @@ wherever Home Assistant would show the sensor's icon. On a tile card, turn on
 type: tile
 entity: sensor.holyarrs_upcoming_episodes
 show_entity_picture: true
+```
+
+### Picture cards
+
+The `image.holyarrs_next_…` entities show the next item's wide picture (the
+episode still or poster when there is none). Their `title` attribute says what it is.
+
+```yaml
+type: picture-entity
+entity: image.holyarrs_next_episode
+show_state: false
+```
+
+```yaml
+type: picture-glance
+title: Next episode
+image_entity: image.holyarrs_next_episode
+entities:
+  - sensor.holyarrs_upcoming_episodes
+```
+
+```yaml
+type: picture
+image_entity: image.holyarrs_next_movie
 ```
 
 ### Upcoming Media Card

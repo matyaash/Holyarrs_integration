@@ -4,6 +4,15 @@ Each version here matches `version` in `custom_components/holyarrs/manifest.json
 Raising that number and pushing to `main` publishes a GitHub release with the
 notes below, and HACS then offers the update.
 
+## 1.4.0
+
+- New image entities: **Next episode**, **Next movie** and **Next album**
+  (`image.holyarrs_next_episode` and so on). Each shows the wide picture of the
+  next item, falling back to the episode still or the poster, and says which item
+  it is in its `title` and `start` attributes. Picture entity, picture glance and
+  picture cards can show them.
+- Pictures from other sites (such as TMDB) are fetched without the HolyArrs API key.
+
 ## 1.3.0
 
 - Each upcoming sensor's entity picture is now the wide picture (fanart) of the

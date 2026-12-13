@@ -56,14 +56,37 @@
   },
   "entity": {
     "calendar": {
-      "shows": { "name": "Shows" },
-      "movies": { "name": "Movies" },
-      "music": { "name": "Music" }
+      "shows": {
+        "name": "Shows"
+      },
+      "movies": {
+        "name": "Movies"
+      },
+      "music": {
+        "name": "Music"
+      }
+    },
+    "image": {
+      "next_episode": {
+        "name": "Next episode"
+      },
+      "next_movie": {
+        "name": "Next movie"
+      },
+      "next_album": {
+        "name": "Next album"
+      }
     },
     "sensor": {
-      "upcoming_episodes": { "name": "Upcoming episodes" },
-      "upcoming_movies": { "name": "Upcoming movies" },
-      "upcoming_albums": { "name": "Upcoming albums" }
+      "upcoming_episodes": {
+        "name": "Upcoming episodes"
+      },
+      "upcoming_movies": {
+        "name": "Upcoming movies"
+      },
+      "upcoming_albums": {
+        "name": "Upcoming albums"
+      }
     }
   }
 }

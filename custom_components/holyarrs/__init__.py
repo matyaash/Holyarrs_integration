@@ -10,7 +10,7 @@ from .api import HolyArrsClient
 from .artwork import async_register_view
 from .coordinator import HolyArrsConfigEntry, HolyArrsCoordinator
 
-PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.IMAGE, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: HolyArrsConfigEntry) -> bool:

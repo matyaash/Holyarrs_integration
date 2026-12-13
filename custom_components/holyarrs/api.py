@@ -101,11 +101,20 @@ class HolyArrsClient:
         if not path_qs.startswith(ARTWORK_PREFIXES):
             raise HolyArrsError("Not a HolyArrs picture address")
         url = URL(self._base + path_qs, encoded=True)
-        headers = {"X-Api-Key": self._api_key, "Accept": "image/*"}
+        return await self._read_image(url, {"X-Api-Key": self._api_key})
+
+    async def async_get_public_image(self, url: str) -> tuple[bytes, str]:
+        """Fetch a picture from another site (such as TMDB), without the key."""
+        if not url.startswith(("https://", "http://")):
+            raise HolyArrsError("Not a web address")
+        return await self._read_image(URL(url, encoded=True), {})
+
+    async def _read_image(self, url: URL, headers: dict[str, str]) -> tuple[bytes, str]:
+        headers = {**headers, "Accept": "image/*"}
         try:
             async with self._session.get(url, headers=headers, timeout=REQUEST_TIMEOUT) as resp:
                 if resp.status in (401, 403):
-                    raise HolyArrsAuthError("API key was refused")
+                    raise HolyArrsAuthError(f"Picture refused: HTTP {resp.status}")
                 if resp.status >= 400:
                     raise HolyArrsConnectionError(f"HTTP {resp.status}")
                 content_type = resp.content_type or ""
@@ -116,7 +125,7 @@ class HolyArrsClient:
                     raise HolyArrsConnectionError("Picture too large")
                 return body, content_type
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise HolyArrsConnectionError(f"Cannot reach {self._base}: {err}") from err
+            raise HolyArrsConnectionError(f"Cannot fetch picture: {err}") from err
 
     async def async_get_calendar(
         self, start: date, end: date, titles: str = "all"
