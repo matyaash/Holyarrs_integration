@@ -1,0 +1,69 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to HolyArrs",
+        "description": "Enter the address of your HolyArrs server and an API key. Make the key in HolyArrs under Settings > API > API keys; the read scope is enough.",
+        "data": {
+          "url": "Address",
+          "api_key": "API key",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "url": "For example http://192.168.1.10:6262. Add the URL base if you use one, such as https://example.com/holyarrs.",
+          "api_key": "A HolyArrs API key (starts with hak_). Not the Sonarr or Radarr side key."
+        }
+      },
+      "reauth_confirm": {
+        "title": "HolyArrs API key refused",
+        "description": "HolyArrs at {url} refused the API key. Enter a new one.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reconfigure": {
+        "title": "Change HolyArrs connection",
+        "data": {
+          "url": "Address",
+          "api_key": "API key",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach HolyArrs at this address. Check the address, port and URL base.",
+      "invalid_auth": "HolyArrs refused the API key.",
+      "insufficient_scope": "The API key is valid but cannot read the calendar. Give it the read scope.",
+      "invalid_url": "Enter an http:// or https:// address.",
+      "unknown": "Unexpected error, see the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This HolyArrs server is already set up.",
+      "reauth_successful": "The new API key works.",
+      "reconfigure_successful": "The connection was updated.",
+      "wrong_server": "That address belongs to a different HolyArrs entry."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HolyArrs options",
+        "data": {
+          "upcoming_days": "Days ahead for the upcoming sensors"
+        }
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "shows": { "name": "Shows" },
+      "movies": { "name": "Movies" },
+      "music": { "name": "Music" }
+    },
+    "sensor": {
+      "upcoming_episodes": { "name": "Upcoming episodes" },
+      "upcoming_movies": { "name": "Upcoming movies" },
+      "upcoming_albums": { "name": "Upcoming albums" }
+    }
+  }
+}
