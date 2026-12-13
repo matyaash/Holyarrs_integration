@@ -39,17 +39,6 @@ The number of days the sensors count is set under **Configure** (1 to 60 days, 7
    so you end up with `config/custom_components/holyarrs/manifest.json`.
 2. Restart Home Assistant.
 
-## Versions and updates
-
-The installed version is shown on the integration's page in Home Assistant, and
-every change is listed in [CHANGELOG.md](CHANGELOG.md). Each version is also a
-[GitHub release](https://github.com/matyaash/Holyarrs_integration/releases), so
-HACS tells you when a new one is out.
-
-To publish a new version: describe it under a new `## x.y.z` heading at the top of
-`CHANGELOG.md`, raise `version` in `custom_components/holyarrs/manifest.json` to the
-same number, and push to `main`. The **Release** workflow makes the release.
-
 ## Set up
 
 1. In HolyArrs, open **Settings > API > API keys** and make a key. The **read** scope is enough.
