@@ -27,9 +27,11 @@ The number of days the sensors count is set under **Configure** (1 to 60 days, 7
 ## Install
 
 ### Option A: HACS (custom repository)
-1. Put this folder in a GitHub repository of your own.
-2. In HACS, open **⋮ > Custom repositories**, add the repository URL, and pick the category **Integration**.
+1. In HACS, open **⋮ > Custom repositories**.
+2. Add `https://github.com/matyaash/Holyarrs_integration` with the category **Integration**.
 3. Install **HolyArrs**, then restart Home Assistant.
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=matyaash&repository=Holyarrs_integration&category=integration)
 
 ### Option B: by hand
 1. Copy `custom_components/holyarrs` into your Home Assistant `config/custom_components/` folder,
