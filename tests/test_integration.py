@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_API_KEY, CONF_URL, CONF_VERIFY_SSL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.holyarrs.const import CONF_UPCOMING_DAYS, DOMAIN
@@ -167,6 +168,11 @@ async def test_entities(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
     assert movies.attributes["all_day"] is True
     assert movies.attributes["start_time"] == "2026-12-16 00:00:00"
 
+    # Newer Home Assistant stores each calendar's starting colour.
+    reg = er.async_get(hass).async_get("calendar.holyarrs_movies")
+    if "calendar" in reg.options:
+        assert reg.options["calendar"]["color"] == "#F23A2E"
+
     music = hass.states.get("calendar.holyarrs_music")
     assert music.attributes["message"] == "Some Artist - New Record"
 
@@ -270,3 +276,14 @@ async def test_unreachable_retries(hass: HomeAssistant, aioclient_mock: AiohttpC
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+def test_brand_icons_present() -> None:
+    """The integration ships its own icon for newer Home Assistant."""
+    from pathlib import Path
+
+    from custom_components import holyarrs
+
+    brand = Path(holyarrs.__file__).parent / "brand"
+    for name in ("icon.png", "icon@2x.png", "dark_icon.png", "dark_icon@2x.png"):
+        assert (brand / name).stat().st_size > 1000

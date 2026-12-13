@@ -19,6 +19,7 @@ Setup asks for only two things: the **address** of HolyArrs and an **API key**.
 
 The calendars appear in the Home Assistant **Calendar** panel, and you can use
 them in calendar cards, calendar triggers and the `calendar.get_events` action.
+Each calendar starts with its own colour (Shows blue, Movies red, Music purple).
 Each event's description shows extra detail: network, runtime and download
 status (Wanted, Downloading, In library and so on).
 
@@ -37,6 +38,17 @@ The number of days the sensors count is set under **Configure** (1 to 60 days, 7
 1. Copy `custom_components/holyarrs` into your Home Assistant `config/custom_components/` folder,
    so you end up with `config/custom_components/holyarrs/manifest.json`.
 2. Restart Home Assistant.
+
+## Versions and updates
+
+The installed version is shown on the integration's page in Home Assistant, and
+every change is listed in [CHANGELOG.md](CHANGELOG.md). Each version is also a
+[GitHub release](https://github.com/matyaash/Holyarrs_integration/releases), so
+HACS tells you when a new one is out.
+
+To publish a new version: describe it under a new `## x.y.z` heading at the top of
+`CHANGELOG.md`, raise `version` in `custom_components/holyarrs/manifest.json` to the
+same number, and push to `main`. The **Release** workflow makes the release.
 
 ## Set up
 

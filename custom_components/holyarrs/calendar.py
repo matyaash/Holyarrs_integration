@@ -5,18 +5,24 @@ from __future__ import annotations
 from datetime import datetime
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
+
+try:  # newer Home Assistant describes calendars with a starting colour
+    from homeassistant.components.calendar import (
+        CalendarEntityDescription as _Description,
+    )
+except ImportError:  # older Home Assistant
+    from homeassistant.helpers.entity import EntityDescription as _Description
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .api import HolyArrsError
-from .const import CATEGORIES
-from .coordinator import HolyArrsConfigEntry
+from .const import CATEGORIES, CATEGORY_COLOR
+from .coordinator import HolyArrsConfigEntry, HolyArrsCoordinator
 from .entity import HolyArrsEntity
 
-CALENDARS = tuple(EntityDescription(key=c, translation_key=c) for c in CATEGORIES)
+CALENDARS = tuple(_Description(key=c, translation_key=c) for c in CATEGORIES)
 
 
 async def async_setup_entry(
@@ -31,6 +37,13 @@ async def async_setup_entry(
 
 class HolyArrsCalendar(HolyArrsEntity, CalendarEntity):
     """One HolyArrs calendar (shows, movies or music)."""
+
+    def __init__(self, coordinator: HolyArrsCoordinator, description: _Description) -> None:
+        """Initialize."""
+        super().__init__(coordinator, description)
+        # The colour a new calendar starts with in the Calendar panel.
+        # Older Home Assistant versions ignore it.
+        self._attr_initial_color = CATEGORY_COLOR[description.key]
 
     @property
     def event(self) -> CalendarEvent | None:

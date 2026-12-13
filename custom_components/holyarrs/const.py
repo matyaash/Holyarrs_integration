@@ -27,6 +27,13 @@ CATEGORY_MOVIES: Final = "movies"
 CATEGORY_MUSIC: Final = "music"
 CATEGORIES: Final = (CATEGORY_SHOWS, CATEGORY_MOVIES, CATEGORY_MUSIC)
 
+# Starting colour of each calendar in the Calendar panel.
+CATEGORY_COLOR: Final = {
+    CATEGORY_SHOWS: "#3B82F6",
+    CATEGORY_MOVIES: "#F23A2E",
+    CATEGORY_MUSIC: "#A855F7",
+}
+
 # HolyArrs calendar "kind" -> category.
 KIND_CATEGORY: Final = {
     "episode": CATEGORY_SHOWS,
