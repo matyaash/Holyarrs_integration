@@ -103,6 +103,23 @@ class HolyArrsUpcomingSensor(HolyArrsEntity, SensorEntity):
         ]
 
     @property
+    def entity_picture(self) -> str | None:
+        """Show the next item's wide picture (or poster) in place of the icon.
+
+        Looks past the sensor's day window, so a quiet week still has a
+        picture; with nothing ahead at all, the icon is shown.
+        """
+        now = dt_util.now()
+        image = self.coordinator.image_url
+        for item in self.coordinator.data:
+            if item.category != self.entity_description.category or item.end_local <= now:
+                continue
+            for link in (item.fanart, item.still, item.poster):
+                if url := image(link):
+                    return url
+        return None
+
+    @property
     def native_value(self) -> int:
         """Return the number of upcoming dates."""
         return len(self._upcoming())

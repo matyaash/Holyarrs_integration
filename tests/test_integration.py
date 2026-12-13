@@ -54,6 +54,7 @@ CALENDAR = {
         {
             "title_id": 9, "name": "Some Artist", "kind": "album", "part_id": 3,
             "album": "New Record", "album_type": "album", "tracks": 10, "have": 0,
+            "poster": "/api/v1/music-trending/art/poster/abc",
             "date": "2027-01-20T00:00:00Z", "keep_up_to_date": True,
         },
         {"title_id": 10, "name": "Weird", "kind": "something_new", "date": "2026-12-16T00:00:00Z"},
@@ -312,6 +313,11 @@ async def test_pictures_and_media_card(
     # Anything that is not http(s) or a HolyArrs picture is dropped.
     assert state.attributes["items"][1]["poster"] is None
 
+    # The next episode's wide picture replaces the icon.
+    assert state.attributes["entity_picture"] == "https://image.tmdb.org/t/p/w1280/sev.jpg"
+    # Nothing with a picture ahead: the icon stays.
+    assert "entity_picture" not in hass.states.get("sensor.holyarrs_upcoming_movies").attributes
+
     data = state.attributes["data"]
     assert data[0]["title_default"] == "$title"
     assert data[1] == {
@@ -355,6 +361,14 @@ async def test_pictures_and_media_card(
     ):
         assert (await client.get(bad)).status == 404, bad
     assert aioclient_mock.call_count == calls
+
+    # Music: outside the 7-day window, but still the next album, so its
+    # picture (only a poster here) comes through Home Assistant.
+    albums = hass.states.get("sensor.holyarrs_upcoming_albums")
+    assert albums.state == "0"
+    assert albums.attributes["entity_picture"] == (
+        f"{base}/{token}/api/v1/music-trending/art/poster/abc"
+    )
 
     # HolyArrs answering with something that is not a picture is not passed on.
     aioclient_mock.get(f"{URL}/api/v1/artwork/x.jpg", json={"secret": 1})

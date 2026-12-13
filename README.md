@@ -71,6 +71,19 @@ Pictures that HolyArrs keeps itself are passed through Home Assistant, because
 HolyArrs only gives them out with the API key. Their addresses work from any
 dashboard and change each time Home Assistant restarts.
 
+### Entity picture
+
+Each upcoming sensor's picture is the wide picture of the next episode, movie or
+album (the poster when there is no wide one), looking up to 60 days ahead. It shows
+wherever Home Assistant would show the sensor's icon. On a tile card, turn on
+**Show entity picture**:
+
+```yaml
+type: tile
+entity: sensor.holyarrs_upcoming_episodes
+show_entity_picture: true
+```
+
 ### Upcoming Media Card
 
 Install **Upcoming Media Card** from HACS (Frontend), then add a card:

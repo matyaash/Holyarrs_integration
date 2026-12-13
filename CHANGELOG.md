@@ -4,6 +4,13 @@ Each version here matches `version` in `custom_components/holyarrs/manifest.json
 Raising that number and pushing to `main` publishes a GitHub release with the
 notes below, and HACS then offers the update.
 
+## 1.3.0
+
+- Each upcoming sensor's entity picture is now the wide picture (fanart) of the
+  next episode, movie or album, falling back to the episode still or the poster.
+  Turn on **Show entity picture** on a tile card to show it. With nothing ahead,
+  the normal icon is shown.
+
 ## 1.2.0
 
 - The upcoming sensors now carry pictures: each entry in `items` has a `poster`
