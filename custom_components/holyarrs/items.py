@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
@@ -26,6 +26,19 @@ class HolyArrsItem:
     description: str
     start: date | datetime
     end: date | datetime
+    # For dashboards (sensor attributes and the Upcoming Media Card).
+    title: str = ""  # show, movie or artist
+    subtitle: str = ""  # episode name, release kind or album
+    number: str = ""  # S01E02, year, or album type
+    runtime: int | None = None
+    studio: str = ""  # network or studio
+    genres: str = ""
+    in_library: bool = False
+    # Picture links as HolyArrs gives them: absolute, or a HolyArrs path
+    # such as /api/v1/artwork/x.jpg that needs the API key.
+    poster: str = ""
+    fanart: str = ""
+    still: str = ""
 
     @property
     def all_day(self) -> bool:
@@ -52,14 +65,33 @@ class HolyArrsItem:
             uid=self.uid,
         )
 
-    def as_attribute(self) -> dict[str, Any]:
+    def as_attribute(self, image: Callable[[str], str | None]) -> dict[str, Any]:
         """Return a compact dict for sensor attributes."""
         return {
             "title": self.summary,
             "kind": self.kind,
             "start": self.start.isoformat(),
             "all_day": self.all_day,
+            "poster": image(self.poster),
+            "fanart": image(self.fanart),
         }
+
+    def as_media_card(self, image: Callable[[str], str | None]) -> dict[str, Any]:
+        """Return one item in the Upcoming Media Card format."""
+        item: dict[str, Any] = {
+            "airdate": self.start_local.isoformat(),
+            "release": "$day, $date" if self.all_day else "$day, $date $time",
+            "flag": self.in_library,
+            "title": self.title,
+            "episode": self.subtitle,
+            "number": self.number,
+            "runtime": str(self.runtime) if self.runtime else "",
+            "studio": self.studio,
+            "genres": self.genres,
+            "poster": image(self.poster) or "",
+            "fanart": image(self.fanart) or image(self.still) or "",
+        }
+        return item
 
 
 def _to_local(value: date | datetime) -> datetime:
@@ -98,6 +130,10 @@ def _names(value: Any) -> str:
     return ""
 
 
+def _link(value: Any) -> str:
+    return value if isinstance(value, str) else ""
+
+
 def _status_lines(raw: Mapping[str, Any]) -> list[str]:
     lines: list[str] = []
     if not raw.get("title_id"):
@@ -125,18 +161,22 @@ def parse_item(raw: Mapping[str, Any]) -> HolyArrsItem | None:
     start: date | datetime
     end: date | datetime
     lines: list[str] = []
+    subtitle = number = ""
+    runtime = _int(raw.get("runtime")) or None
+    genres = _names(raw.get("genres"))
 
     if kind == "episode":
         season, episode = _int(raw.get("season")), _int(raw.get("episode"))
         summary = name
         if season is not None and episode is not None:
             summary += f" - S{season:02d}E{episode:02d}"
+            number = f"S{season:02d}E{episode:02d}"
         if raw.get("episode_name"):
             summary += f" - {raw['episode_name']}"
+            subtitle = str(raw["episode_name"])
         if raw.get("timed"):
-            runtime = _int(raw.get("runtime")) or DEFAULT_EPISODE_MINUTES
             start = when
-            end = when + timedelta(minutes=runtime)
+            end = when + timedelta(minutes=runtime or DEFAULT_EPISODE_MINUTES)
         else:
             start = _parse_day(raw.get("air_day")) or when.date()
             end = start + timedelta(days=1)
@@ -149,6 +189,9 @@ def parse_item(raw: Mapping[str, Any]) -> HolyArrsItem | None:
     elif kind == "album":
         album = raw.get("album") or "Unknown album"
         summary = f"{name} - {album}"
+        subtitle = str(album)
+        number = str(raw.get("album_type") or "").capitalize()
+        runtime = _int(raw.get("length_min")) or None
         start = when.date()
         end = start + timedelta(days=1)
         if raw.get("album_type"):
@@ -156,10 +199,13 @@ def parse_item(raw: Mapping[str, Any]) -> HolyArrsItem | None:
         tracks = _int(raw.get("tracks"))
         if tracks:
             lines.append(f"Tracks in library: {_int(raw.get('have')) or 0}/{tracks}")
-        if genres := _names(raw.get("genres")):
+        if genres:
             lines.append(f"Genres: {genres}")
     else:
-        summary = f"{name} - {MOVIE_KIND_LABEL.get(kind, kind)}"
+        subtitle = MOVIE_KIND_LABEL.get(kind, kind)
+        summary = f"{name} - {subtitle}"
+        if year := _int(raw.get("year")):
+            number = str(year)
         start = when.date()
         end = start + timedelta(days=1)
         if year := _int(raw.get("year")):
@@ -188,6 +234,17 @@ def parse_item(raw: Mapping[str, Any]) -> HolyArrsItem | None:
         description="\n".join(lines),
         start=start,
         end=end,
+        title=name,
+        subtitle=subtitle,
+        number=number,
+        runtime=runtime,
+        studio=str(raw.get("network") or raw.get("studio") or ""),
+        genres=genres,
+        in_library=raw.get("state") == "in_library"
+        or (kind == "album" and bool(_int(raw.get("tracks"))) and raw.get("have") == raw.get("tracks")),
+        poster=_link(raw.get("poster")),
+        fanart=_link(raw.get("backdrop")) or _link(raw.get("banner")),
+        still=_link(raw.get("still")),
     )
 
 

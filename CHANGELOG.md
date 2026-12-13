@@ -4,6 +4,17 @@ Each version here matches `version` in `custom_components/holyarrs/manifest.json
 Raising that number and pushing to `main` publishes a GitHub release with the
 notes below, and HACS then offers the update.
 
+## 1.2.0
+
+- The upcoming sensors now carry pictures: each entry in `items` has a `poster`
+  and a `fanart` (wide picture) address that a dashboard can show.
+- HolyArrs' own artwork needs the API key, so Home Assistant fetches it and passes
+  it on. Only HolyArrs picture addresses can be fetched this way, and the address
+  carries a random code that changes at each Home Assistant start.
+- The upcoming sensors work with the Upcoming Media Card (HACS): they now have the
+  `data` attribute that card reads, with title, episode, number, runtime, network,
+  release date and pictures. Items already in your library get the card's flag.
+
 ## 1.1.0
 
 - Fixed: the Shows, Movies and Music calendars were not created on newer

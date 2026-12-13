@@ -30,6 +30,9 @@ class HolyArrsSensorDescription(SensorEntityDescription):
     """Describes a HolyArrs upcoming sensor."""
 
     category: str
+    # Layout the Upcoming Media Card uses unless the card sets its own.
+    card_lines: tuple[str, str, str, str, str]
+    card_icon: str
 
 
 SENSORS = (
@@ -39,6 +42,8 @@ SENSORS = (
         category=CATEGORY_SHOWS,
         native_unit_of_measurement="episodes",
         icon="mdi:television",
+        card_lines=("$title", "$episode", "$release", "$number - $runtime", "$studio"),
+        card_icon="mdi:television",
     ),
     HolyArrsSensorDescription(
         key="upcoming_movies",
@@ -46,6 +51,8 @@ SENSORS = (
         category=CATEGORY_MOVIES,
         native_unit_of_measurement="movies",
         icon="mdi:movie-open",
+        card_lines=("$title", "$episode", "$release", "$genres", "$number - $runtime"),
+        card_icon="mdi:movie-open",
     ),
     HolyArrsSensorDescription(
         key="upcoming_albums",
@@ -53,6 +60,8 @@ SENSORS = (
         category=CATEGORY_MUSIC,
         native_unit_of_measurement="albums",
         icon="mdi:album",
+        card_lines=("$title", "$episode", "$release", "$number - $runtime", "$genres"),
+        card_icon="mdi:album",
     ),
 )
 
@@ -71,7 +80,8 @@ class HolyArrsUpcomingSensor(HolyArrsEntity, SensorEntity):
     """How many dates of one kind are coming up in the next days."""
 
     entity_description: HolyArrsSensorDescription
-    _unrecorded_attributes = frozenset({"items"})
+    # Long lists with picture addresses: not kept in history.
+    _unrecorded_attributes = frozenset({"items", "data"})
 
     def __init__(
         self, coordinator: HolyArrsCoordinator, description: HolyArrsSensorDescription
@@ -100,8 +110,20 @@ class HolyArrsUpcomingSensor(HolyArrsEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """List the upcoming dates."""
-        items = self._upcoming()
+        items = self._upcoming()[:MAX_LISTED]
+        image = self.coordinator.image_url
+        lines = self.entity_description.card_lines
+        card_template = {
+            "title_default": lines[0],
+            "line1_default": lines[1],
+            "line2_default": lines[2],
+            "line3_default": lines[3],
+            "line4_default": lines[4],
+            "icon": self.entity_description.card_icon,
+        }
         return {
             "days": self._days,
-            "items": [item.as_attribute() for item in items[:MAX_LISTED]],
+            "items": [item.as_attribute(image) for item in items],
+            # The Upcoming Media Card reads this list: a layout, then the items.
+            "data": [card_template, *(item.as_media_card(image) for item in items)],
         }

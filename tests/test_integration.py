@@ -32,11 +32,14 @@ CALENDAR = {
             "date": "2026-12-14T02:00:00Z", "item_id": 88, "season": 3, "episode": 2,
             "episode_name": "Hello Ms. Cobel", "air_day": "2026-12-13", "timed": True,
             "runtime": 55, "network": "Apple TV+", "state": "wanted", "keep_up_to_date": True,
+            "poster": "/api/v1/artwork/sev%20poster.jpg?v=2",
+            "backdrop": "https://image.tmdb.org/t/p/w1280/sev.jpg",
         },
         {
             "title_id": 5, "name": "Quiet Show", "kind": "episode",
             "date": "2026-12-15T00:00:00Z", "item_id": 90, "season": 1, "episode": 1,
-            "air_day": "2026-12-15", "timed": False, "state": "not_out_yet", "keep_up_to_date": True,
+            "air_day": "2026-12-15", "timed": False, "state": "in_library", "keep_up_to_date": True,
+            "poster": "file:///etc/passwd",
         },
         {
             "title_id": 0, "name": "Followed Show", "kind": "episode", "tmdb": "123",
@@ -264,6 +267,9 @@ async def test_auth_failure_starts_reauth(hass: HomeAssistant, aioclient_mock: A
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert entry.data[CONF_API_KEY] == "new"
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
 
 
 async def test_unreachable_retries(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -287,3 +293,72 @@ def test_brand_icons_present() -> None:
     brand = Path(holyarrs.__file__).parent / "brand"
     for name in ("icon.png", "icon@2x.png", "dark_icon.png", "dark_icon@2x.png"):
         assert (brand / name).stat().st_size > 1000
+
+
+async def test_pictures_and_media_card(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_client_no_auth, frozen
+) -> None:
+    """Sensors carry pictures; HolyArrs pictures come through Home Assistant."""
+    await hass.config.async_set_time_zone("UTC")
+    entry = await _setup(hass, aioclient_mock)
+    token = entry.runtime_data.image_token
+    state = hass.states.get("sensor.holyarrs_upcoming_episodes")
+
+    first = state.attributes["items"][0]
+    assert first["poster"] == (
+        f"/api/holyarrs/artwork/{entry.entry_id}/{token}/api/v1/artwork/sev%20poster.jpg?v=2"
+    )
+    assert first["fanart"] == "https://image.tmdb.org/t/p/w1280/sev.jpg"
+    # Anything that is not http(s) or a HolyArrs picture is dropped.
+    assert state.attributes["items"][1]["poster"] is None
+
+    data = state.attributes["data"]
+    assert data[0]["title_default"] == "$title"
+    assert data[1] == {
+        "airdate": "2026-12-14T02:00:00+00:00",
+        "release": "$day, $date $time",
+        "flag": False,
+        "title": "Severance",
+        "episode": "Hello Ms. Cobel",
+        "number": "S03E02",
+        "runtime": "55",
+        "studio": "Apple TV+",
+        "genres": "",
+        "poster": first["poster"],
+        "fanart": "https://image.tmdb.org/t/p/w1280/sev.jpg",
+    }
+    assert data[2]["flag"] is True  # in library
+    assert data[2]["release"] == "$day, $date"
+    assert data[2]["runtime"] == ""
+
+    client = await hass_client_no_auth()
+    aioclient_mock.get(
+        f"{URL}/api/v1/artwork/sev%20poster.jpg?v=2",
+        content=b"\x89PNG...",
+        headers={"Content-Type": "image/png"},
+    )
+    resp = await client.get(first["poster"])
+    assert resp.status == 200
+    assert resp.content_type == "image/png"
+    assert await resp.read() == b"\x89PNG..."
+    _, url, _, headers = aioclient_mock.mock_calls[-1]
+    assert headers["X-Api-Key"] == KEY
+
+    # Wrong token, other API routes, path tricks: refused without asking HolyArrs.
+    calls = aioclient_mock.call_count
+    base = f"/api/holyarrs/artwork/{entry.entry_id}"
+    for bad in (
+        f"{base}/wrong/api/v1/artwork/sev.jpg",
+        f"{base}/{token}/api/v1/calendar",
+        f"{base}/{token}/api/v1/artwork/%2e%2e/calendar",
+        f"/api/holyarrs/artwork/nope/{token}/api/v1/artwork/sev.jpg",
+    ):
+        assert (await client.get(bad)).status == 404, bad
+    assert aioclient_mock.call_count == calls
+
+    # HolyArrs answering with something that is not a picture is not passed on.
+    aioclient_mock.get(f"{URL}/api/v1/artwork/x.jpg", json={"secret": 1})
+    assert (await client.get(f"{base}/{token}/api/v1/artwork/x.jpg")).status == 502
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

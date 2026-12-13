@@ -12,6 +12,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import HolyArrsAuthError, HolyArrsClient, HolyArrsError
+from .artwork import image_url, new_token
 from .const import DOMAIN, LOOKAHEAD_DAYS, UPDATE_INTERVAL
 from .items import HolyArrsItem, parse_items
 
@@ -37,6 +38,11 @@ class HolyArrsCoordinator(DataUpdateCoordinator[list[HolyArrsItem]]):
             update_interval=UPDATE_INTERVAL,
         )
         self.client = client
+        self.image_token = new_token()
+
+    def image_url(self, link: str) -> str | None:
+        """Return a browser-loadable address for a HolyArrs picture link."""
+        return image_url(self.config_entry.entry_id, self.image_token, link)
 
     async def _async_update_data(self) -> list[HolyArrsItem]:
         today = dt_util.now().date()

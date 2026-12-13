@@ -66,6 +66,37 @@ If HolyArrs later refuses the key (for example after you delete it, or after a
 password change removes it), Home Assistant asks for a new one. To change the
 address, use **⋮ > Reconfigure** on the integration.
 
+## What the upcoming sensors are for
+
+Each upcoming sensor's state is a number (for example `3` episodes in the next
+7 days), so you can use it in conditions, badges and automations. Its attributes
+carry the list itself:
+
+- `items`: one entry per date, with `title`, `kind`, `start`, `all_day`,
+  `poster` and `fanart` (picture addresses).
+- `data`: the same list in the format of the
+  [Upcoming Media Card](https://github.com/custom-cards/upcoming-media-card),
+  with posters.
+
+Pictures that HolyArrs keeps itself are passed through Home Assistant, because
+HolyArrs only gives them out with the API key. Their addresses work from any
+dashboard and change each time Home Assistant restarts.
+
+### Upcoming Media Card
+
+Install **Upcoming Media Card** from HACS (Frontend), then add a card:
+
+```yaml
+type: custom:upcoming-media-card
+entity: sensor.holyarrs_upcoming_episodes
+title: Upcoming episodes
+image_style: fanart   # or poster
+max: 10
+```
+
+Use `sensor.holyarrs_upcoming_movies` or `sensor.holyarrs_upcoming_albums` the same way.
+Items already in your library get the card's corner flag.
+
 ## Examples
 
 Notify on the day an episode airs:
@@ -83,13 +114,15 @@ automation:
           message: "Airing now: {{ trigger.calendar_event.summary }}"
 ```
 
-A Markdown card listing what's coming:
+A Markdown card listing what's coming, with posters and without any extra card:
 
 ```yaml
 type: markdown
 content: >
   {% for i in state_attr('sensor.holyarrs_upcoming_episodes', 'items') or [] %}
-  - {{ as_datetime(i.start).strftime('%a %d %b') }}: {{ i.title }}
+  {% if i.poster %}<img src="{{ i.poster }}" width="60">{% endif %}
+  **{{ as_datetime(i.start).strftime('%a %d %b') }}**: {{ i.title }}
+
   {% endfor %}
 ```
 

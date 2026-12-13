@@ -7,10 +7,16 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 import aiohttp
+from yarl import URL
 
 from .const import MAX_WINDOW_DAYS
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
+
+# Pictures HolyArrs serves only with a key; nothing else may be fetched
+# through the picture pass-through.
+ARTWORK_PREFIXES = ("/api/v1/artwork/", "/api/v1/music-trending/art/")
+MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
 
 class HolyArrsError(Exception):
@@ -87,6 +93,28 @@ class HolyArrsClient:
                     raise HolyArrsConnectionError(
                         f"{url} did not answer with JSON; is this a HolyArrs address?"
                     ) from err
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise HolyArrsConnectionError(f"Cannot reach {self._base}: {err}") from err
+
+    async def async_get_image(self, path_qs: str) -> tuple[bytes, str]:
+        """Fetch one HolyArrs picture; path_qs is a path under ARTWORK_PREFIXES."""
+        if not path_qs.startswith(ARTWORK_PREFIXES):
+            raise HolyArrsError("Not a HolyArrs picture address")
+        url = URL(self._base + path_qs, encoded=True)
+        headers = {"X-Api-Key": self._api_key, "Accept": "image/*"}
+        try:
+            async with self._session.get(url, headers=headers, timeout=REQUEST_TIMEOUT) as resp:
+                if resp.status in (401, 403):
+                    raise HolyArrsAuthError("API key was refused")
+                if resp.status >= 400:
+                    raise HolyArrsConnectionError(f"HTTP {resp.status}")
+                content_type = resp.content_type or ""
+                if not content_type.startswith("image/"):
+                    raise HolyArrsConnectionError(f"Not a picture: {content_type}")
+                body = await resp.content.read(MAX_IMAGE_BYTES + 1)
+                if len(body) > MAX_IMAGE_BYTES:
+                    raise HolyArrsConnectionError("Picture too large")
+                return body, content_type
         except (aiohttp.ClientError, TimeoutError) as err:
             raise HolyArrsConnectionError(f"Cannot reach {self._base}: {err}") from err
 
