@@ -4,6 +4,13 @@ Each version here matches `version` in `custom_components/holyarrs/manifest.json
 Raising that number and pushing to `main` publishes a GitHub release with the
 notes below, and HACS then offers the update.
 
+## 1.4.1
+
+- Fixed: pictures showed only their top part. A picture arrives in several pieces,
+  and only the first piece was kept; now the whole picture is read. This affected
+  the Next episode, Next movie and Next album images and the HolyArrs pictures in
+  the upcoming sensors.
+
 ## 1.4.0
 
 - New image entities: **Next episode**, **Next movie** and **Next album**

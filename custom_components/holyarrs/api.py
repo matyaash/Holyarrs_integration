@@ -120,10 +120,16 @@ class HolyArrsClient:
                 content_type = resp.content_type or ""
                 if not content_type.startswith("image/"):
                     raise HolyArrsConnectionError(f"Not a picture: {content_type}")
-                body = await resp.content.read(MAX_IMAGE_BYTES + 1)
-                if len(body) > MAX_IMAGE_BYTES:
+                length = resp.headers.get("Content-Length", "")
+                if length.isdigit() and int(length) > MAX_IMAGE_BYTES:
                     raise HolyArrsConnectionError("Picture too large")
-                return body, content_type
+                # Read until the end: a picture arrives in several pieces.
+                body = bytearray()
+                async for chunk in resp.content.iter_chunked(64 * 1024):
+                    body.extend(chunk)
+                    if len(body) > MAX_IMAGE_BYTES:
+                        raise HolyArrsConnectionError("Picture too large")
+                return bytes(body), content_type
         except (aiohttp.ClientError, TimeoutError) as err:
             raise HolyArrsConnectionError(f"Cannot fetch picture: {err}") from err
 
